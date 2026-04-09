@@ -1,0 +1,40 @@
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 90vh;
+  background: black;
+}
+
+.auth-box {
+  border: 1px solid gold;
+  padding: 40px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+  color: white;
+  background: #111;
+}
+
+.auth-box h2 {
+  color: gold;
+  margin-bottom: 20px;
+}
+
+.auth-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  background: black;
+  border: 1px solid gold;
+  color: white;
+}
+
+.auth-box button {
+  width: 100%;
+  padding: 10px;
+  background: gold;
+  border: none;
+  cursor: pointer;
+  margin-top: 10px;
+}

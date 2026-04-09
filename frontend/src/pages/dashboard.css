@@ -1,0 +1,53 @@
+.dashboard {
+  color: white;
+  padding: 20px;
+}
+
+.dash-title {
+  text-align: center;
+  color: #00ffd5;
+}
+
+.dash-container {
+  display: flex;
+  gap: 20px;
+  margin-top: 30px;
+}
+
+/* LEFT */
+.left-card {
+  flex: 1;
+  background: #1a1a2e;
+  padding: 20px;
+  border-radius: 15px;
+}
+
+/* CENTER */
+.chart {
+  flex: 2;
+  background: #1a1a2e;
+  padding: 20px;
+  border-radius: 15px;
+}
+
+.fake-chart {
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: gray;
+}
+
+/* RIGHT */
+.right-card {
+  flex: 1;
+  background: #1a1a2e;
+  padding: 20px;
+  border-radius: 15px;
+}
+
+.coin-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0;
+}
