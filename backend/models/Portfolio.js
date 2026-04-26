@@ -1,11 +1,30 @@
 const mongoose = require("mongoose");
 
 const portfolioSchema = new mongoose.Schema({
-  userId: String,
-  coin: String,
-  quantity: Number,
-  price: Number,
-  type: String, // BUY / SELL
+  userId: {
+    type: String,
+    required: true,
+  },
+  coin: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  quantity: {
+    type: Number,
+    required: true,
+    min: 0,
+  },
+  price: {
+    type: Number,
+    required: true,
+    min: 0,
+  },
+  type: {
+    type: String,
+    enum: ["BUY", "SELL"],
+    required: true,
+  }, // BUY / SELL
   createdAt: {
     type: Date,
     default: Date.now,

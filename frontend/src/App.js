@@ -1,39 +1,59 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { useState } from "react";
-
+import "./index.css";
 import Navbar from "./components/Navbar";
+import ProtectedRoute, { PublicRoute } from "./components/ProtectedRoute";
+import { AuthProvider } from "./context/AuthContext";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Feedback from "./pages/Feedback";
 
 function App() {
   const [currency, setCurrency] = useState("usd");
 
   return (
-    <BrowserRouter>
-      <Navbar setCurrency={setCurrency} />
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="app-shell">
+          <Navbar setCurrency={setCurrency} />
 
-      <Routes>
-        {/* ✅ HOME (PUBLIC) */}
-        <Route path="/" element={<Home currency={currency} />} />
-
-        {/* ✅ DASHBOARD (PROTECTED) */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* ✅ AUTH */}
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/login" element={<Login />} />
-      </Routes>
-    </BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Home currency={currency} />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/feedback" element={<Feedback />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <PublicRoute>
+                  <Signup />
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <Login />
+                </PublicRoute>
+              }
+            />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

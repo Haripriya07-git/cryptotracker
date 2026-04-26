@@ -1,20 +1,21 @@
 const jwt = require("jsonwebtoken");
 
-module.exports = function (req, res, next) {
+module.exports = function authMiddleware(req, res, next) {
   try {
-    const token = req.headers.authorization;
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : authHeader;
 
     if (!token) {
-      return res.status(401).json({ error: "No token ❌" });
+      return res.status(401).json({ error: "Authentication token missing" });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
 
-    req.user = decoded; // { id: userId }
-
-    next();
-
+    return next();
   } catch (err) {
-    res.status(401).json({ error: "Invalid token ❌" });
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
 };

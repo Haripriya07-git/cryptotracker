@@ -1,50 +1,55 @@
 import { useState } from "react";
 import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config";
 import "./auth.css";
-import { useNavigate } from "react-router-dom";
 
 export default function Signup() {
   const navigate = useNavigate();
-
   const [data, setData] = useState({
     username: "",
     email: "",
     password: "",
   });
-
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("info");
 
-  const handleSubmit = async () => {
-    // ✅ FRONTEND VALIDATION
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
     if (!data.username || !data.email || !data.password) {
-      alert("Please fill all fields ❌");
+      setMessage("Please complete all required fields.");
+      setMessageType("error");
       return;
     }
 
     try {
       setLoading(true);
-
-      const res = await axios.post(
-        "http://localhost:5000/api/auth/signup",
-        data
+      setMessage("");
+      setMessageType("info");
+      const payload = {
+        username: data.username,
+        email: data.email,
+        password: data.password,
+      };
+      const res = await axios.post(`${API_BASE_URL}/api/auth/signup`, payload);
+      setMessageType("success");
+      setMessage(
+        res.data.message ||
+          "Signup successful. Please log in to open your dashboard."
       );
-
-      console.log("Signup Success:", res.data);
-
-      alert(res.data.message || "Signup Successful ✅");
-
-      // ✅ Redirect to login
-      navigate("/login");
-
+      navigate("/login", {
+        replace: true,
+        state: {
+          message:
+            res.data.message ||
+            "Signup successful. Please log in to open your dashboard.",
+        },
+      });
     } catch (err) {
-      console.log("Signup Error FULL:", err);
-
-      alert(
-        err.response?.data?.error ||
-        err.message ||
-        "Error in signup ❌"
-      );
-
+      setMessage(err.response?.data?.error || err.message || "Signup failed");
+      setMessageType("error");
     } finally {
       setLoading(false);
     }
@@ -52,34 +57,42 @@ export default function Signup() {
 
   return (
     <div className="auth-container">
-      <div className="auth-box">
+      <div className="auth-box auth-box-wide">
+        <p className="auth-eyebrow">Trading Platform</p>
         <h2>Create Account</h2>
 
-        <input
-          placeholder="Username"
-          onChange={(e) =>
-            setData({ ...data, username: e.target.value })
-          }
-        />
+        <form onSubmit={handleSubmit}>
+          <input
+            placeholder="Username"
+            value={data.username}
+            onChange={(e) => setData({ ...data, username: e.target.value })}
+          />
 
-        <input
-          placeholder="Email"
-          onChange={(e) =>
-            setData({ ...data, email: e.target.value })
-          }
-        />
+          <input
+            placeholder="Email"
+            value={data.email}
+            onChange={(e) => setData({ ...data, email: e.target.value })}
+          />
 
-        <input
-          type="password"
-          placeholder="Password"
-          onChange={(e) =>
-            setData({ ...data, password: e.target.value })
-          }
-        />
+          <input
+            type="password"
+            placeholder="Password"
+            value={data.password}
+            onChange={(e) => setData({ ...data, password: e.target.value })}
+          />
+          <button type="submit" disabled={loading}>
+            {loading ? "Creating Account..." : "Sign Up"}
+          </button>
+        </form>
 
-        <button onClick={handleSubmit} disabled={loading}>
-          {loading ? "Signing Up..." : "Sign Up"}
-        </button>
+        {message && <p className={`auth-message ${messageType}`}>{message}</p>}
+
+        <p className="auth-switch">
+          Already registered?{" "}
+          <Link to="/login">
+            Sign in here
+          </Link>
+        </p>
       </div>
     </div>
   );

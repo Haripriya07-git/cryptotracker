@@ -1,128 +1,147 @@
 const express = require("express");
-const router = express.Router();
-const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const authMiddleware = require("../models/middleware/authMiddleware");
 
+const router = express.Router();
+const emailRegex = /\S+@\S+\.\S+/;
+const MIN_PASSWORD_LENGTH = 6;
 
-// ================== SIGNUP ==================
+const validateAuthInput = ({ username, email, password, requireUsername }) => {
+  const normalizedEmail = email?.trim().toLowerCase();
+
+  if ((requireUsername && !username?.trim()) || !normalizedEmail || !password) {
+    return { error: "All required fields must be provided" };
+  }
+
+  if (!emailRegex.test(normalizedEmail)) {
+    return { error: "Invalid email format" };
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return {
+      error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    };
+  }
+
+  return { normalizedEmail };
+};
+
+const buildToken = (user, role) =>
+  jwt.sign(
+    { id: user._id, email: user.email, role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+
+const buildAuthPayload = (user, message) => {
+  const role = "user";
+
+  return {
+    token: buildToken(user, role),
+    user: {
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      role,
+    },
+    message,
+  };
+};
+
 router.post("/signup", async (req, res) => {
   try {
     const { username, email, password } = req.body;
-
-    console.log("Signup Request:", req.body); // ✅ DEBUG
-
-    // ✅ VALIDATION
-    if (!username || !email || !password) {
-      return res.status(400).json({
-        error: "All fields are required ❌",
-      });
-    }
-
-    // ✅ EMAIL FORMAT CHECK
-    const emailRegex = /\S+@\S+\.\S+/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({
-        error: "Invalid email format ❌",
-      });
-    }
-
-    // ✅ PASSWORD LENGTH CHECK
-    if (password.length < 6) {
-      return res.status(400).json({
-        error: "Password must be at least 6 characters ❌",
-      });
-    }
-
-    // ✅ CHECK IF USER EXISTS
-    const existingUser = await User.findOne({ email });
-
-    if (existingUser) {
-      return res.status(400).json({
-        error: "User already exists ❌",
-      });
-    }
-
-    // ✅ HASH PASSWORD
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // ✅ CREATE USER
-    const user = new User({
+    const validation = validateAuthInput({
       username,
       email,
+      password,
+      requireUsername: true,
+    });
+
+    if (validation.error) {
+      return res.status(400).json({ error: validation.error });
+    }
+
+    const { normalizedEmail } = validation;
+    const existingUser = await User.findOne({ email: normalizedEmail });
+
+    if (existingUser) {
+      return res.status(409).json({ error: "Already registered. Please log in." });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = new User({
+      username: username.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
+      role: "user",
     });
 
     await user.save();
 
-    console.log("User created:", user.email); // ✅ DEBUG
-
-    res.status(201).json({
-      message: "Signup successful ✅",
+    return res.status(201).json({
+      message: "Signup successful. Please log in to open your dashboard.",
     });
-
   } catch (err) {
-    console.log("🔥 Signup Error:", err);
-
-    res.status(500).json({
-      error: err.message || "Signup failed ❌",
-    });
+    return res.status(500).json({ error: err.message || "Signup failed" });
   }
 });
 
-
-// ================== LOGIN ==================
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
+    const validation = validateAuthInput({
+      email,
+      password,
+      requireUsername: false,
+    });
 
-    console.log("Login Request:", req.body); // ✅ DEBUG
-
-    // ✅ VALIDATION
-    if (!email || !password) {
-      return res.status(400).json({
-        error: "All fields are required ❌",
-      });
+    if (validation.error) {
+      return res.status(400).json({ error: validation.error });
     }
 
-    // ✅ FIND USER
-    const user = await User.findOne({ email });
+    const { normalizedEmail } = validation;
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
-      return res.status(400).json({
-        error: "User not found ❌",
-      });
+      return res.status(400).json({ error: "No account found with these credentials" });
     }
 
-    // ✅ CHECK PASSWORD
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
-      return res.status(400).json({
-        error: "Wrong password ❌",
-      });
+      return res.status(400).json({ error: "Invalid email or password" });
     }
 
-    // ✅ GENERATE JWT
-    const token = jwt.sign(
-      { id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
+    return res.json(buildAuthPayload(user, "Login successful"));
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Login failed" });
+  }
+});
+
+router.get("/me", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "_id username email role createdAt"
     );
 
-    console.log("Login Success:", user.email); // ✅ DEBUG
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
 
-    res.json({
-      token,
-      message: "Login successful ✅",
+    return res.json({
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        role: "user",
+        createdAt: user.createdAt,
+      },
     });
-
   } catch (err) {
-    console.log("🔥 Login Error:", err);
-
-    res.status(500).json({
-      error: err.message || "Login failed ❌",
-    });
+    return res.status(500).json({ error: "Unable to fetch profile" });
   }
 });
 
