@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/cryptotracker/static/css/main.e2912669.css",
+    "main.js": "/cryptotracker/static/js/main.43ff9f44.js",
+    "static/js/453.825386d9.chunk.js": "/cryptotracker/static/js/453.825386d9.chunk.js",
+    "index.html": "/cryptotracker/index.html",
+    "main.e2912669.css.map": "/cryptotracker/static/css/main.e2912669.css.map",
+    "main.43ff9f44.js.map": "/cryptotracker/static/js/main.43ff9f44.js.map",
+    "453.825386d9.chunk.js.map": "/cryptotracker/static/js/453.825386d9.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.e2912669.css",
+    "static/js/main.43ff9f44.js"
+  ]
+}
